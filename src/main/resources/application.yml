@@ -1,0 +1,48 @@
+spring:
+  application:
+    name: kioskonube-productos-service
+
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:kioskonube}
+    username: ${DB_USER:kioskoadmin}
+    password: ${DB_PASSWORD:}
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        default_schema: productos
+        hbm2ddl:
+          create_namespaces: true
+
+  # ---------------- Cliente Kafka (PRODUCTOR) ----------------
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: cl.kioskonube.productos.messaging.kafka.JsonEventoSerializer
+      acks: all                       # el líder espera a las réplicas en sincronía (min.insync=2)
+      retries: 5
+      compression-type: lz4
+      properties:
+        enable.idempotence: true      # sin duplicados por reintentos
+        linger.ms: 10                 # agrupa eventos en lotes pequeños
+        request.timeout.ms: 10000
+        delivery.timeout.ms: 30000
+        max.block.ms: 5000            # si Kafka no responde, no bloquea la navegación
+
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${COGNITO_ISSUER:https://cognito-idp.us-east-1.amazonaws.com/us-east-1_fWu8FjuqE}
+
+server:
+  port: 8081
+
+kioskonube:
+  kafka:
+    topicos:
+      navegacion: kioskonube.navegacion
